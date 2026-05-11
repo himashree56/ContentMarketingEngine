@@ -1,819 +1,451 @@
-import streamlit as st
-import requests
-import time
-from datetime import datetime
-import os
-from dotenv import load_dotenv
+<!DOCTYPE html>
 
-# ============================================================================
-# CONFIGURATION
-# ============================================================================
-load_dotenv()
-API_URL = os.getenv("API_URL", "http://localhost:8000")
-
-st.set_page_config(
-    page_title="Campaign Generator",
-    layout="wide",
-    initial_sidebar_state="expanded",
-    menu_items={"About": "Campaign Generator - AI-Powered Content & Image Creator"}
-)
-
-# ============================================================================
-# CUSTOM CSS - Animations & Styling
-# ============================================================================
-st.markdown("""
+<html class="scroll-smooth" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GenMark AI - Ultimate Content Marketing Generator</title>
+<script src="https://mockitt.com/agent-py/static/source/js/tailwindcss.3.4.3.js"></script>
+<script src="https://mockitt.com/agent-py/static/source/js/iconify-icon.min.1.0.7.js"></script>
+<script src="https://mockitt.com/agent-py/static/source/js/echarts.min.5.4.3.js"></script>
 <style>
-    /* Root Colors & Variables */
-    :root {
-        --primary: #FF6B6B;
-        --primary-dark: #FF5252;
-        --primary-light: #FF8E8E;
-        --accent: #4ECDC4;
-        --accent-dark: #45B8AF;
-        --success: #95E1D3;
-        --warning: #FFE66D;
-        --error: #FF6B6B;
-        --dark-bg: #0F1419;
-        --light-bg: #F8FAFC;
-        --card-bg: #FFFFFF;
-        --text-primary: #1A202C;
-        --text-secondary: #718096;
-        --border: #E2E8F0;
-    }
-    
-    /* Global Styles */
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-    }
-    
-    html, body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-        background-attachment: fixed;
-    }
-    
-    /* Main Container */
-    .main {
-        background: transparent !important;
-    }
-    
-    .stMainBlockContainer {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%) !important;
-        padding: 2rem !important;
-    }
-    
-    /* Header Section */
-    .header-section {
-        text-align: center;
-        padding: 2rem 0;
-        margin-bottom: 2rem;
-        animation: slideDown 0.8s ease-out;
-    }
-    
-    .header-title {
-        font-size: 3.5rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #FF6B6B, #4ECDC4);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin-bottom: 0.5rem;
-        text-shadow: 0 10px 30px rgba(255, 107, 107, 0.2);
-    }
-    
-    .header-subtitle {
-        font-size: 1.2rem;
-        color: #FFFFFF;
-        font-weight: 300;
-        letter-spacing: 0.5px;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-    
-    /* Form Card */
-    .form-card {
-        background: rgba(255, 255, 255, 0.95);
-        border-radius: 20px;
-        padding: 2.5rem;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-        margin-bottom: 2rem;
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        animation: scaleIn 0.6s ease-out 0.2s both;
-    }
-    
-    .form-label {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: var(--text-primary);
-        margin-bottom: 0.75rem;
-        display: block;
-        letter-spacing: 0.3px;
-    }
-    
-    .form-hint {
-        font-size: 0.9rem;
-        color: var(--text-secondary);
-        margin-top: 0.5rem;
-        font-style: italic;
-    }
-    
-    /* Textarea Styling */
-    textarea {
-        border-radius: 12px !important;
-        border: 2px solid var(--border) !important;
-        padding: 1rem !important;
-        font-size: 1rem !important;
-        transition: all 0.3s ease !important;
-        font-family: 'Segoe UI', sans-serif !important;
-    }
-    
-    textarea:focus {
-        border-color: var(--primary) !important;
-        box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.1) !important;
-    }
-    
-    /* Button Styling */
-    .stButton button {
-        background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 12px !important;
-        padding: 1rem 2.5rem !important;
-        font-size: 1.1rem !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.5px !important;
-        cursor: pointer !important;
-        transition: all 0.3s ease !important;
-        box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3) !important;
-        text-transform: uppercase !important;
-        width: 100% !important;
-    }
-    
-    .stButton button:hover:not(:disabled) {
-        transform: translateY(-3px) !important;
-        box-shadow: 0 15px 40px rgba(255, 107, 107, 0.4) !important;
-    }
-    
-    .stButton button:active:not(:disabled) {
-        transform: translateY(-1px) !important;
-    }
-    
-    .stButton button:disabled {
-        opacity: 0.6 !important;
-        cursor: not-allowed !important;
-    }
-    
-    /* Asset Cards */
-    .asset-card {
-        background: rgba(255, 255, 255, 0.98);
-        border-radius: 16px;
-        padding: 2rem;
-        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1);
-        margin-bottom: 1.5rem;
-        border-left: 5px solid var(--primary);
-        backdrop-filter: blur(10px);
-        animation: fadeInUp 0.6s ease-out;
-        transition: all 0.3s ease;
-    }
-    
-    .asset-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    }
-    
-    .asset-card-image {
-        border-left-color: var(--accent) !important;
-    }
-    
-    .asset-card-blog {
-        border-left-color: var(--primary) !important;
-    }
-    
-    .asset-card-tweets {
-        border-left-color: var(--warning) !important;
-    }
-    
-    .asset-card-seo {
-        border-left-color: var(--success) !important;
-    }
-    
-    .asset-card-title {
-        font-size: 1.4rem;
-        font-weight: 800;
-        color: var(--text-primary);
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-    }
-    
-    .asset-icon {
-        font-size: 1.8rem;
-    }
-    
-    /* Status Indicator */
-    .status-badge {
-        display: inline-block;
-        padding: 0.5rem 1.2rem;
-        border-radius: 50px;
-        font-size: 0.85rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    
-    .status-idle {
-        background: rgba(113, 128, 150, 0.2);
-        color: #4A5568;
-    }
-    
-    .status-loading {
-        background: rgba(255, 230, 109, 0.2);
-        color: #D97706;
-        animation: pulse 1.5s ease-in-out infinite;
-    }
-    
-    .status-done {
-        background: rgba(149, 225, 211, 0.2);
-        color: #0F766E;
-    }
-    
-    .status-error {
-        background: rgba(255, 107, 107, 0.2);
-        color: #991B1B;
-    }
-    
-    /* Image Placeholder */
-    .image-placeholder {
-        background: linear-gradient(135deg, #E0E7FF 0%, #F3E8FF 100%);
-        border-radius: 12px;
-        padding: 3rem 2rem;
-        text-align: center;
-        margin-bottom: 1rem;
-    }
-    
-    .placeholder-text {
-        color: #6B7280;
-        font-size: 1rem;
-        font-weight: 500;
-    }
-    
-    .placeholder-icon {
-        font-size: 3rem;
-        margin-bottom: 1rem;
-    }
-    
-    /* SEO Tags */
-    .seo-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 1rem;
-    }
-    
-    .seo-pill {
-        background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-        color: white;
-        padding: 0.6rem 1.2rem;
-        border-radius: 50px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        box-shadow: 0 4px 12px rgba(78, 205, 196, 0.25);
-        animation: popIn 0.4s ease-out;
-    }
-    
-    /* Sidebar */
-    .sidebar-header {
-        font-size: 1.4rem;
-        font-weight: 800;
-        color: var(--primary);
-        margin-bottom: 0.5rem;
-    }
-    
-    .sidebar-desc {
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-        line-height: 1.6;
-        margin-bottom: 1.5rem;
-    }
-    
-    .status-indicator {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 1rem;
-        background: rgba(255, 107, 107, 0.1);
-        border-radius: 10px;
-        margin-bottom: 1rem;
-    }
-    
-    .status-dot {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: var(--primary);
-        animation: blink 1.5s ease-in-out infinite;
-    }
-    
-    .reset-button {
-        background: linear-gradient(135deg, var(--text-secondary), #4A5568) !important;
-    }
-    
-    .reset-button:hover {
-        background: linear-gradient(135deg, #2D3748, var(--text-secondary)) !important;
-    }
-    
-    /* Animations */
-    @keyframes slideDown {
-        from {
-            opacity: 0;
-            transform: translateY(-30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    
-    @keyframes scaleIn {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
-        }
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-    
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    
-    @keyframes popIn {
-        from {
-            opacity: 0;
-            transform: scale(0.8);
-        }
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-    
-    @keyframes pulse {
-        0%, 100% {
-            opacity: 1;
-        }
-        50% {
-            opacity: 0.7;
-        }
-    }
-    
-    @keyframes blink {
-        0%, 100% {
-            opacity: 1;
-        }
-        50% {
-            opacity: 0.3;
-        }
-    }
-    
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    
-    /* Spinner */
-    .spinner {
-        display: inline-block;
-        width: 20px;
-        height: 20px;
-        border: 3px solid rgba(255, 107, 107, 0.3);
-        border-radius: 50%;
-        border-top-color: var(--primary);
-        animation: spin 1s ease-in-out infinite;
-    }
-    
-    /* Error Message */
-    .error-message {
-        background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(255, 107, 107, 0.05));
-        border: 2px solid var(--error);
-        border-radius: 12px;
-        padding: 1.5rem;
-        margin: 1.5rem 0;
-        color: #991B1B;
-    }
-    
-    .error-icon {
-        font-size: 1.5rem;
-        margin-right: 0.75rem;
-    }
-    
-    /* Loading State */
-    .loading-container {
-        text-align: center;
-        padding: 2rem;
-    }
-    
-    .loading-text {
-        font-size: 1.1rem;
-        color: white;
-        font-weight: 500;
-        margin-top: 1rem;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    }
-    
-    /* Results Section */
-    .results-header {
-        font-size: 1.8rem;
-        font-weight: 800;
-        color: white;
-        margin: 2rem 0 1.5rem 0;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    }
-</style>
-""", unsafe_allow_html=True)
-
-# ============================================================================
-# SESSION STATE INITIALIZATION
-# ============================================================================
-def init_session_state():
-    """Initialize all session state variables"""
-    if "brief" not in st.session_state:
-        st.session_state.brief = ""
-    if "task_id" not in st.session_state:
-        st.session_state.task_id = None
-    if "status" not in st.session_state:
-        st.session_state.status = "idle"  # idle, loading, done, error
-    if "result" not in st.session_state:
-        st.session_state.result = None
-    if "error_message" not in st.session_state:
-        st.session_state.error_message = None
-    if "use_mock" not in st.session_state:
-        st.session_state.use_mock = True  # Start with mock data
-    if "start_time" not in st.session_state:
-        st.session_state.start_time = None
-
-init_session_state()
-
-# ============================================================================
-# MOCK DATA FOR DEVELOPMENT
-# ============================================================================
-MOCK_RESULT = {
-    "blog_post": """# Eco-Friendly Sneakers: The Future of Sustainable Fashion
-
-In an era where environmental consciousness is no longer optional, the footwear industry is undergoing a remarkable transformation. Eco-friendly sneakers represent more than just a trend—they embody a commitment to preserving our planet while maintaining style and performance.
-
-## Why Eco-Friendly Matters
-
-Traditional sneaker production generates enormous amounts of waste and carbon emissions. From leather tanning to synthetic rubber manufacturing, the environmental cost is substantial. Eco-friendly alternatives dramatically reduce this impact through innovative materials and ethical manufacturing practices.
-
-## Innovation in Materials
-
-Modern sustainable sneakers utilize:
-- Recycled plastics and ocean waste
-- Plant-based leather alternatives
-- Organic cotton and hemp
-- Biodegradable rubber compounds
-
-These materials perform just as well as conventional options, proving that sustainability doesn't require compromise.
-
-## The Impact on Fashion
-
-Eco-friendly sneakers have influenced mainstream fashion, pushing major brands to adopt sustainable practices. This shift demonstrates consumer power—when people vote with their wallets, industries listen and evolve.
-
-## Making the Switch
-
-Choosing eco-friendly sneakers is easier than ever. With countless brands now offering sustainable options at various price points, there's something for everyone. Each purchase supports the transition toward a more sustainable future.""",
-    "tweets": [
-        "🌍 Did you know? Traditional sneaker production creates massive waste. Eco-friendly alternatives use recycled materials & reduce carbon emissions. Time to step into sustainability! 👟💚 #SustainableFashion #EcoFriendly",
-        "The sneaker revolution is here! 🚀 From ocean plastic to plant-based leather, sustainable shoes prove you don't need to compromise style for conscience. Make your next step count 👟✨ #GreenFashion",
-        "🌱 Every eco-friendly sneaker purchase supports brands leading the fashion revolution. Comfortable, stylish, AND good for the planet? That's a win-win! 💚👟 #SustainableStyle"
-    ],
-    "seo_tags": ["eco-friendly sneakers", "sustainable fashion", "green footwear", "recycled materials", "ethical clothing"],
-    "image_url": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80"
-}
-
-# ============================================================================
-# API FUNCTIONS
-# ============================================================================
-def post_generate(brief):
-    """Send brief to backend and get task_id"""
-    try:
-        response = requests.post(
-            f"{API_URL}/generate",
-            json={"brief": brief},
-            timeout=10
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data.get("task_id"), None
-    except requests.exceptions.ConnectionError:
-        return None, "Could not connect to the server"
-    except Exception as e:
-        return None, f"Error: {str(e)}"
-
-def get_status(task_id):
-    """Poll backend for task status"""
-    try:
-        response = requests.get(
-            f"{API_URL}/status/{task_id}",
-            timeout=10
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data.get("status"), data.get("result"), None
-    except requests.exceptions.ConnectionError:
-        return None, None, "Could not connect to the server"
-    except Exception as e:
-        return None, None, f"Error: {str(e)}"
-
-# ============================================================================
-# UI COMPONENTS
-# ============================================================================
-def render_header():
-    """Render animated header"""
-    st.markdown("""
-    <div class="header-section">
-        <div class="header-title">✨ Campaign Generator</div>
-        <div class="header-subtitle">AI-Powered Content & Image Creation</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-def render_sidebar():
-    """Render sidebar with status and controls"""
-    with st.sidebar:
-        st.markdown("""
-        <div class="sidebar-header">📊 Campaign Generator</div>
-        <div class="sidebar-desc">
-        Create stunning marketing campaigns with AI-generated content, images, tweets, and SEO tags in seconds.
-        </div>
-        """, unsafe_allow_html=True)
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
         
-        # Status Indicator
-        status_colors = {
-            "idle": "#6B7280",
-            "loading": "#F59E0B",
-            "done": "#10B981",
-            "error": "#EF4444"
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
         }
-        
-        status_texts = {
-            "idle": "Ready to generate",
-            "loading": "Generating campaign...",
-            "done": "Campaign complete!",
-            "error": "Generation failed"
-        }
-        
-        st.markdown(f"""
-        <div class="status-indicator">
-            <span class="status-dot" style="background-color: {status_colors.get(st.session_state.status, '#6B7280')}"></span>
-            <span>{status_texts.get(st.session_state.status, 'Unknown')}</span>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        st.divider()
-        
-        # Mock vs Real Toggle
-        st.markdown("**🔄 Data Source**")
-        if st.checkbox("Use Mock Data (Dev Mode)", value=st.session_state.use_mock):
-            st.session_state.use_mock = True
-        else:
-            st.session_state.use_mock = False
-        
-        st.info("🔌 Mock mode: UI renders with sample data instantly. Great for design & testing!")
-        
-        st.divider()
-        
-        # Reset Button
-        if st.button("🔄 Start Over", key="reset_btn", use_container_width=True):
-            st.session_state.brief = ""
-            st.session_state.task_id = None
-            st.session_state.status = "idle"
-            st.session_state.result = None
-            st.session_state.error_message = None
-            st.rerun()
 
-def render_input_form():
-    """Render input form"""
-    st.markdown('<div class="form-card">', unsafe_allow_html=True)
-    
-    st.markdown('<label class="form-label">✍️ Describe Your Campaign</label>', unsafe_allow_html=True)
-    brief = st.text_area(
-        "Enter campaign brief",
-        value=st.session_state.brief,
-        placeholder="E.g., 'Create a marketing campaign for eco-friendly sneakers targeting Gen Z environmentally conscious consumers'",
-        height=150,
-        label_visibility="collapsed"
-    )
-    st.session_state.brief = brief
-    
-    st.markdown('<div class="form-hint">💡 Tips: Be specific about your product, target audience, and tone. The more details, the better the results!</div>', unsafe_allow_html=True)
-    
-    st.markdown('</div>', unsafe_allow_html=True)
-    
-    # Generate Button
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        btn_disabled = len(brief.strip()) == 0 or st.session_state.status == "loading"
-        if st.button(
-            "🚀 Generate Campaign",
-            disabled=btn_disabled,
-            use_container_width=True,
-            key="generate_btn"
-        ):
-            if st.session_state.use_mock:
-                # Mock mode - instant results
-                st.session_state.status = "done"
-                st.session_state.result = MOCK_RESULT
-                st.session_state.task_id = "mock-12345"
-                st.session_state.error_message = None
-            else:
-                # Real API mode
-                task_id, error = post_generate(brief)
-                if error:
-                    st.session_state.status = "error"
-                    st.session_state.error_message = error
-                else:
-                    st.session_state.task_id = task_id
-                    st.session_state.status = "loading"
-                    st.session_state.start_time = datetime.now()
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glowing-shadow {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+<!-- Header / Navbar -->
+<nav class="fixed top-0 w-full z-50 bg-slate-950/50 backdrop-blur-lg border-b border-white/10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex justify-between items-center h-16">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-pink-500 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-white text-2xl" icon="mdi:robot-shimmer"></iconify-icon>
+</div>
+<span class="text-xl font-extrabold tracking-tight text-white">GenMark<span class="text-indigo-400">AI</span></span>
+</div>
+<div class="hidden md:flex space-x-8 text-sm font-medium text-slate-300">
+<a class="hover:text-white transition-colors" href="#">Generator</a>
+<a class="hover:text-white transition-colors" href="#features">Features</a>
+<a class="hover:text-white transition-colors" href="#stats">Analytics</a>
+<a class="hover:text-white transition-colors" href="#pricing">Pricing</a>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-300 text-sm font-medium hidden sm:block">Log in</button>
+<button class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-full text-sm font-semibold transition-all shadow-lg shadow-indigo-500/20">Get Started</button>
+</div>
+</div>
+</div>
+</nav>
+<!-- Hero Section -->
+<section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10">
+<div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 blur-[120px] rounded-full"></div>
+<div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-600/10 blur-[120px] rounded-full"></div>
+</div>
+<div class="max-w-7xl mx-auto px-4 text-center relative z-10">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold mb-6 tracking-wider uppercase">
+<iconify-icon icon="mdi:sparkles"></iconify-icon>
+                AI-Powered Marketing Future
+            </div>
+<h1 class="text-5xl md:text-7xl font-black mb-8 leading-tight">
+                AI Content Marketing <br/>
+<span class="gradient-text">Generator</span>
+</h1>
+<p class="max-w-2xl mx-auto text-slate-400 text-lg md:text-xl mb-10 leading-relaxed">
+                Transform a single prompt into a full-scale multi-channel marketing campaign. 
+                Generate high-converting blog posts, social media captions, and SEO strategies in seconds.
+            </p>
+<div class="flex flex-wrap justify-center gap-4">
+<a class="px-8 py-4 bg-white text-slate-950 rounded-2xl font-bold text-lg hover:bg-slate-200 transition-all flex items-center gap-2 group" href="#generator">
+                    Start Generating 
+                    <iconify-icon class="group-hover:translate-x-1 transition-transform" icon="mdi:arrow-right"></iconify-icon>
+</a>
+<button class="px-8 py-4 glass-card font-bold text-lg hover:bg-white/5 transition-all">
+                    View Templates
+                </button>
+</div>
+<!-- Dashboard Mockup/Image -->
+<div class="mt-20 relative animate-float">
+<div class="glass-card p-4 overflow-hidden shadow-2xl border border-white/10 max-w-5xl mx-auto">
+<img alt="App Dashboard Preview" class="w-full h-auto rounded-xl grayscale opacity-50" src="https://mockitt.com/agent-py/media/generated_images/2026-05-11/f79a4e067e75449983f39d11b9f48b6a.jpg"/>
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="w-20 h-20 bg-indigo-600/80 backdrop-blur rounded-full flex items-center justify-center text-white cursor-pointer hover:scale-110 transition-transform">
+<iconify-icon class="text-4xl" icon="mdi:play"></iconify-icon>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Stats Section -->
+<section class="py-20 bg-slate-900/50" id="stats">
+<div class="max-w-7xl mx-auto px-4">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-8">
+<div class="text-center">
+<div class="text-4xl font-bold text-white mb-2">500M+</div>
+<div class="text-slate-500 text-sm uppercase tracking-widest font-semibold">Words Generated</div>
+</div>
+<div class="text-center">
+<div class="text-4xl font-bold text-white mb-2">12K+</div>
+<div class="text-slate-500 text-sm uppercase tracking-widest font-semibold">Active Marketers</div>
+</div>
+<div class="text-center">
+<div class="text-4xl font-bold text-white mb-2">98%</div>
+<div class="text-slate-500 text-sm uppercase tracking-widest font-semibold">Satisfaction Rate</div>
+</div>
+<div class="text-center">
+<div class="text-4xl font-bold text-white mb-2">10x</div>
+<div class="text-slate-500 text-sm uppercase tracking-widest font-semibold">Faster Workflows</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Generator Section -->
+<section class="py-24 relative" id="generator">
+<div class="max-w-4xl mx-auto px-4">
+<div class="text-center mb-12">
+<h2 class="text-3xl font-bold mb-4">Create Your Campaign</h2>
+<p class="text-slate-400">Enter your topic or brief below, and our AI will handle the rest.</p>
+</div>
+<!-- Input Card -->
+<div class="glass-card p-8 lg:p-12 shadow-2xl border-indigo-500/20">
+<form class="space-y-6" id="generatorForm">
+<div>
+<label class="block text-sm font-semibold text-slate-300 mb-2">Campaign Topic or Product Brief</label>
+<textarea class="w-full bg-slate-950/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-600" id="brief" placeholder="e.g. A new eco-friendly coffee mug made from recycled bamboo..." rows="4"></textarea>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div>
+<label class="block text-sm font-semibold text-slate-300 mb-2">Target Audience</label>
+<input class="w-full bg-slate-950/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" id="audience" placeholder="e.g. Gen Z Professionals" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-semibold text-slate-300 mb-2">Tone of Voice</label>
+<select class="w-full bg-slate-950/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all appearance-none" id="tone">
+<option>Professional &amp; Corporate</option>
+<option>Casual &amp; Friendly</option>
+<option>Exciting &amp; Energetic</option>
+<option>Urgent &amp; Persuasive</option>
+</select>
+</div>
+</div>
+<button class="w-full py-5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl font-bold text-lg shadow-xl shadow-indigo-600/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-3" id="generateBtn" type="button">
+<iconify-icon class="text-2xl" icon="mdi:auto-fix" id="btnIcon"></iconify-icon>
+<span id="btnText">Generate Marketing Assets</span>
+</button>
+</form>
+</div>
+<!-- Processing UI (Hidden by default) -->
+<div class="hidden mt-12 text-center fade-in-up" id="processingUI">
+<div class="inline-flex items-center gap-4 px-6 py-4 glass-card mb-8">
+<div class="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+<p class="text-indigo-400 font-medium">AI is crafting your content... (<span id="progressPercent">0</span>%)</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="h-32 rounded-xl loading-shimmer glass-card border-none"></div>
+<div class="h-32 rounded-xl loading-shimmer glass-card border-none"></div>
+</div>
+</div>
+<!-- Results Display (Hidden by default) -->
+<div class="hidden mt-16 space-y-8 fade-in-up" id="resultsSection">
+<div class="flex items-center justify-between">
+<h3 class="text-2xl font-bold">Generated Assets</h3>
+<span class="text-slate-500 text-sm">Generated on May 11, 2026</span>
+</div>
+<!-- Blog Post Result -->
+<div class="glass-card p-8 border-l-4 border-l-indigo-500">
+<div class="flex items-center gap-3 mb-4">
+<iconify-icon class="text-2xl text-indigo-400" icon="mdi:file-document-edit"></iconify-icon>
+<h4 class="text-xl font-bold text-white">Full Blog Article</h4>
+</div>
+<h5 class="text-2xl font-extrabold mb-4 text-slate-100" id="resultBlogTitle">Why [Topic] is Changing Everything in 2026</h5>
+<div class="text-slate-400 leading-relaxed space-y-4" id="resultBlogContent">
+<!-- Content will be injected here -->
+</div>
+<button class="mt-6 text-indigo-400 font-semibold flex items-center gap-2 hover:text-indigo-300">
+<iconify-icon icon="mdi:content-copy"></iconify-icon> Copy Article
+                    </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<!-- Social Media Result -->
+<div class="glass-card p-6">
+<div class="flex items-center gap-3 mb-6">
+<iconify-icon class="text-2xl text-blue-400" icon="mdi:twitter"></iconify-icon>
+<h4 class="text-lg font-bold">Social Media Kit</h4>
+</div>
+<div class="space-y-4">
+<div class="p-4 bg-slate-950/50 rounded-xl border border-white/5 italic text-slate-300">
+<span id="tweetText">"🚀 Just discovered the future of sustainability! The new [Topic] is a game changer. #Innovation2026 #GreenTech"</span>
+</div>
+<div class="p-4 bg-slate-950/50 rounded-xl border border-white/5 text-slate-300">
+<p class="font-bold mb-2">Instagram Caption:</p>
+<span id="instaCaption">"Tired of compromise? Our latest [Topic] combines style with sustainability. Tap link in bio to learn more. ✨ #Sustainability #Lifestyle"</span>
+</div>
+</div>
+</div>
+<!-- SEO & Visual Result -->
+<div class="glass-card p-6">
+<div class="flex items-center gap-3 mb-6">
+<iconify-icon class="text-2xl text-emerald-400" icon="mdi:magnify"></iconify-icon>
+<h4 class="text-lg font-bold">SEO &amp; Keywords</h4>
+</div>
+<div class="flex flex-wrap gap-2 mb-6" id="seoTags">
+<!-- Tags will be injected here -->
+</div>
+<div class="relative rounded-xl overflow-hidden aspect-video group">
+<img alt="AI Generated Marketing Visual" class="w-full h-full object-cover" id="generatedImage" src="https://mockitt.com/agent-py/media/generated_images/2026-05-11/8dd35e1243d5499ea0ac5b5f3619e1e6.jpg"/>
+<div class="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<button class="px-4 py-2 bg-white text-slate-950 rounded-lg font-bold text-sm">Download Visual</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Features Section -->
+<section class="py-24 bg-slate-900/30" id="features">
+<div class="max-w-7xl mx-auto px-4">
+<div class="text-center mb-16">
+<h2 class="text-4xl font-extrabold mb-4">Powerful Features</h2>
+<p class="text-slate-400">Everything you need to dominate your marketing niche.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Feature 1 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center text-indigo-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:flash-circle"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">Instant Generation</h3>
+<p class="text-slate-400 leading-relaxed">Get 2,000+ words of SEO-optimized content in under 60 seconds. Our GPT-5 powered engine is blazing fast.</p>
+</div>
+<!-- Feature 2 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-purple-500/10 rounded-2xl flex items-center justify-center text-purple-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:image-search"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">Visual Generation</h3>
+<p class="text-slate-400 leading-relaxed">Every campaign comes with professional marketing visuals and infographics tailored to your brand.</p>
+</div>
+<!-- Feature 3 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-pink-500/10 rounded-2xl flex items-center justify-center text-pink-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:chart-timeline-variant"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">Audience Analysis</h3>
+<p class="text-slate-400 leading-relaxed">Our AI analyzes your competitors and target demographics to suggest the best posting times and platforms.</p>
+</div>
+<!-- Feature 4 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:translate"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">Multi-Language</h3>
+<p class="text-slate-400 leading-relaxed">Scale globally with support for 50+ languages with perfect localized cultural nuances.</p>
+</div>
+<!-- Feature 5 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:shield-check"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">Plagiarism Free</h3>
+<p class="text-slate-400 leading-relaxed">Guaranteed 100% original content that passes all AI detection tools with flying colors.</p>
+</div>
+<!-- Feature 6 -->
+<div class="glass-card p-8 hover:bg-white/5 transition-all">
+<div class="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-400 mb-6 text-3xl">
+<iconify-icon icon="mdi:api"></iconify-icon>
+</div>
+<h3 class="text-xl font-bold mb-3">API Access</h3>
+<p class="text-slate-400 leading-relaxed">Integrate our engine directly into your CMS, Shopify, or mobile app via our robust REST API.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="bg-slate-950 pt-20 pb-10 border-t border-white/5">
+<div class="max-w-7xl mx-auto px-4">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+<div class="col-span-1 md:col-span-1">
+<div class="flex items-center gap-2 mb-6">
+<div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-pink-500 rounded flex items-center justify-center">
+<iconify-icon class="text-white" icon="mdi:robot-shimmer"></iconify-icon>
+</div>
+<span class="text-xl font-extrabold text-white">GenMark<span class="text-indigo-400">AI</span></span>
+</div>
+<p class="text-slate-500 text-sm leading-relaxed">
+                        Leading the 2026 revolution in AI-driven marketing automation. Empowerment for brands of all sizes.
+                    </p>
+<div class="flex gap-4 mt-6">
+<a class="w-10 h-10 glass-card flex items-center justify-center text-slate-400 hover:text-white transition-colors" href="#">
+<iconify-icon icon="mdi:twitter"></iconify-icon>
+</a>
+<a class="w-10 h-10 glass-card flex items-center justify-center text-slate-400 hover:text-white transition-colors" href="#">
+<iconify-icon icon="mdi:linkedin"></iconify-icon>
+</a>
+<a class="w-10 h-10 glass-card flex items-center justify-center text-slate-400 hover:text-white transition-colors" href="#">
+<iconify-icon icon="mdi:github"></iconify-icon>
+</a>
+</div>
+</div>
+<div>
+<h4 class="text-white font-bold mb-6">Product</h4>
+<ul class="space-y-4 text-slate-500 text-sm">
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Blog Generator</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Ad Copy Creator</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">SEO Optimizer</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Image AI</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-white font-bold mb-6">Company</h4>
+<ul class="space-y-4 text-slate-500 text-sm">
+<li><a class="hover:text-indigo-400 transition-colors" href="#">About Us</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Careers</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Press Kit</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Privacy</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-white font-bold mb-6">Support</h4>
+<ul class="space-y-4 text-slate-500 text-sm">
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Documentation</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Help Center</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">API Status</a></li>
+<li><a class="hover:text-indigo-400 transition-colors" href="#">Contact Support</a></li>
+</ul>
+</div>
+</div>
+<div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-slate-600 text-xs">
+<p>© 2026 GenMark AI Inc. All rights reserved.</p>
+<div class="flex gap-6">
+<a href="#">Terms of Service</a>
+<a href="#">Privacy Policy</a>
+<a href="#">Cookie Settings</a>
+</div>
+</div>
+</div>
+</footer>
+<script>
+        const generateBtn = document.getElementById('generateBtn');
+        const processingUI = document.getElementById('processingUI');
+        const resultsSection = document.getElementById('resultsSection');
+        const progressPercent = document.getElementById('progressPercent');
+        const briefInput = document.getElementById('brief');
+        const btnText = document.getElementById('btnText');
+        const btnIcon = document.getElementById('btnIcon');
+
+        generateBtn.addEventListener('click', () => {
+            const topic = briefInput.value.trim() || 'Revolutionary AI Product';
             
-            st.rerun()
+            // Start Animation State
+            generateBtn.disabled = true;
+            btnText.innerText = 'Analyzing Intent...';
+            btnIcon.setAttribute('icon', 'mdi:loading');
+            btnIcon.classList.add('animate-spin');
 
-def render_loading_state():
-    """Render loading spinner"""
-    st.markdown("""
-    <div class="loading-container">
-        <div style="font-size: 3rem; animation: spin 2s linear infinite;">⚙️</div>
-        <div class="loading-text">Generating your amazing campaign...</div>
-        <div class="loading-text" style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.9;">This usually takes 10-15 seconds</div>
-    </div>
-    """, unsafe_allow_html=True)
+            processingUI.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 15) + 5;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    showResults(topic);
+                }
+                progressPercent.innerText = progress;
+            }, 300);
+        });
 
-def render_error_state():
-    """Render error message"""
-    error_msg = st.session_state.error_message or "Something went wrong. Please try again."
-    
-    st.markdown(f"""
-    <div class="error-message">
-        <span class="error-icon">⚠️</span>
-        <strong>Generation Failed</strong><br>
-        {error_msg}
-    </div>
-    """, unsafe_allow_html=True)
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("🔄 Try Again", use_container_width=True):
-            st.session_state.status = "idle"
-            st.session_state.error_message = None
-            st.rerun()
-    with col2:
-        if st.button("🏠 Reset", use_container_width=True):
-            st.session_state.brief = ""
-            st.session_state.task_id = None
-            st.session_state.status = "idle"
-            st.session_state.result = None
-            st.session_state.error_message = None
-            st.rerun()
+        function showResults(topic) {
+            // Reset Button
+            generateBtn.disabled = false;
+            btnText.innerText = 'Generate Marketing Assets';
+            btnIcon.setAttribute('icon', 'mdi:auto-fix');
+            btnIcon.classList.remove('animate-spin');
 
-def render_image_card(image_url):
-    """Render image card"""
-    st.markdown('<div class="asset-card asset-card-image">', unsafe_allow_html=True)
-    st.markdown('<div class="asset-card-title"><span class="asset-icon">🖼️</span> Generated Image</div>', unsafe_allow_html=True)
-    
-    if image_url:
-        st.image(image_url, use_column_width=True)
-    else:
-        st.markdown("""
-        <div class="image-placeholder">
-            <div class="placeholder-icon">🎨</div>
-            <div class="placeholder-text">Image generation failed — try regenerating with a different brief</div>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    st.markdown('</div>', unsafe_allow_html=True)
+            // Hide Processing
+            processingUI.classList.add('hidden');
 
-def render_blog_card(blog_post):
-    """Render blog post card"""
-    st.markdown('<div class="asset-card asset-card-blog">', unsafe_allow_html=True)
-    st.markdown('<div class="asset-card-title"><span class="asset-icon">📝</span> Blog Post</div>', unsafe_allow_html=True)
-    
-    st.text_area(
-        "Edit blog post",
-        value=blog_post,
-        height=300,
-        label_visibility="collapsed",
-        key="blog_edit"
-    )
-    
-    st.markdown('</div>', unsafe_allow_html=True)
+            // Populate Content
+            document.getElementById('resultBlogTitle').innerText = `How ${topic} is Redefining Efficiency in 2026`;
+            document.getElementById('resultBlogContent').innerHTML = `
+                <p>In the rapidly evolving landscape of 2026, the introduction of <strong>${topic}</strong> has set a new benchmark for excellence. Industry experts are calling it the 'missing piece' for modern workflows.</p>
+                <p>Whether you're a seasoned professional or just starting out, understanding the core benefits of ${topic} is essential. From its streamlined interface to its data-driven outcomes, it represents a paradigm shift in how we approach our daily objectives.</p>
+                <p>Moreover, the long-term impact of adopting ${topic} extends far beyond immediate gains. It fosters a culture of innovation and sustainability that aligns perfectly with the goals of the global market this year.</p>
+            `;
+            
+            document.getElementById('tweetText').innerText = `🚀 Just launched my new strategy featuring ${topic}! It's absolutely changing the game for us this year. #Innovation2026 #MarketingTips #FutureTech`;
+            document.getElementById('instaCaption').innerText = `Ready for a change? ✨ Our latest deep-dive into ${topic} is now live! Discover why everyone in the industry is talking about this breakthrough. Link in bio! 🔗 #NewProduct #May2026 #SuccessStory`;
 
-def render_tweets_card(tweets):
-    """Render tweets card"""
-    st.markdown('<div class="asset-card asset-card-tweets">', unsafe_allow_html=True)
-    st.markdown('<div class="asset-card-title"><span class="asset-icon">𝕏</span> Social Media Posts</div>', unsafe_allow_html=True)
-    
-    for i, tweet in enumerate(tweets[:3], 1):
-        st.text_area(
-            f"Tweet {i}",
-            value=tweet,
-            height=80,
-            label_visibility="collapsed",
-            key=f"tweet_{i}"
-        )
-    
-    st.markdown('</div>', unsafe_allow_html=True)
+            const seoContainer = document.getElementById('seoTags');
+            seoContainer.innerHTML = '';
+            const tags = [topic, '2026 Trends', 'Best Marketing Tools', 'AI Generation', 'Content Strategy', 'SEO Ranking'];
+            tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-semibold border border-indigo-500/30';
+                span.innerText = `#${tag.replace(/\s+/g, '')}`;
+                seoContainer.appendChild(span);
+            });
 
-def render_seo_card(seo_tags):
-    """Render SEO tags card"""
-    st.markdown('<div class="asset-card asset-card-seo">', unsafe_allow_html=True)
-    st.markdown('<div class="asset-card-title"><span class="asset-icon">🏷️</span> SEO Tags</div>', unsafe_allow_html=True)
-    
-    tags_html = ""
-    for tag in seo_tags[:5]:
-        tags_html += f'<span class="seo-pill">{tag}</span>'
-    
-    st.markdown(f'<div class="seo-pills">{tags_html}</div>', unsafe_allow_html=True)
-    
-    st.markdown('</div>', unsafe_allow_html=True)
-
-def render_results():
-    """Render all result cards"""
-    st.markdown('<div class="results-header">📦 Your Campaign Assets</div>', unsafe_allow_html=True)
-    
-    if st.session_state.result:
-        # Image card
-        image_url = st.session_state.result.get("image_url")
-        render_image_card(image_url)
-        
-        # Blog post card
-        blog_post = st.session_state.result.get("blog_post", "")
-        render_blog_card(blog_post)
-        
-        # Tweets card
-        tweets = st.session_state.result.get("tweets", [])
-        render_tweets_card(tweets)
-        
-        # SEO tags card
-        seo_tags = st.session_state.result.get("seo_tags", [])
-        render_seo_card(seo_tags)
-
-# ============================================================================
-# POLLING LOGIC
-# ============================================================================
-def poll_status():
-    """Poll for task status if in loading state"""
-    if st.session_state.status == "loading" and st.session_state.task_id:
-        status, result, error = get_status(st.session_state.task_id)
-        
-        if error:
-            st.session_state.status = "error"
-            st.session_state.error_message = error
-        elif status == "done":
-            st.session_state.status = "done"
-            st.session_state.result = result
-        elif status == "error":
-            st.session_state.status = "error"
-            st.session_state.error_message = "Generation failed — try a different brief"
-        
-        # Schedule next poll
-        time.sleep(3)
-        st.rerun()
-
-# ============================================================================
-# MAIN LAYOUT
-# ============================================================================
-def main():
-    render_header()
-    render_sidebar()
-    
-    if st.session_state.status == "idle":
-        render_input_form()
-    
-    elif st.session_state.status == "loading":
-        render_input_form()
-        render_loading_state()
-        poll_status()
-    
-    elif st.session_state.status == "error":
-        render_input_form()
-        render_error_state()
-    
-    elif st.session_state.status == "done":
-        render_input_form()
-        render_results()
-
-if __name__ == "__main__":
-    main()
+            // Show Results
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+</body>
+</html>
